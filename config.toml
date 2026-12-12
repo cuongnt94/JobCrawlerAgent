@@ -1,0 +1,44 @@
+# Add a company: add one line to this list.
+companies = [
+  "Microsoft",
+  "Amazon",
+  "Uber",
+  "Netflix",
+  "LinkedIn",
+  "Snowflake",
+  "Databricks",
+  "DoorDash",
+  "Google",
+]
+
+[search]
+term = "senior software engineer"
+sites = ["indeed", "linkedin"]
+hours_old = 48        # 2 days with a daily run: one failed run loses nothing
+results_wanted = 20   # per site, per company, per location
+pause_seconds = 10    # wait between searches, to stay under rate limits
+
+[[locations]]
+name = "Bay Area"
+location = "San Francisco Bay Area"
+remote = false
+
+[[locations]]
+name = "Remote US"
+location = "United States"
+remote = true
+
+# Title rules. Each value is a regex alternation, matched as whole words, case-insensitive.
+# A title must match `role`. Then `reject` wins, then `senior` accepts.
+# Any other title goes to the `level` model, which reads the job description.
+[level]
+role = 'software|sde|swe|developer|engineer'
+senior = 'senior|sr|sde ?iii|sde ?3'
+reject = 'intern|internship|junior|jr|new grad|graduate|staff|principal|distinguished|fellow|manager|director|vp|head'
+
+[models]
+level = "claude-haiku-5-5"
+cv = "claude-sonnet-5-5"
+
+[cv]
+max_per_run = 25      # cost guard; the rest are tailored on the next run
