@@ -39,6 +39,13 @@ GitHub Actions (daily) -> crawler.py -> JobSpy search (Indeed, LinkedIn)
 
 GitHub emails you when a run fails. A run fails when the job sites return nothing and report errors.
 
+## Dashboard page
+
+`dashboard.py` builds one HTML table from the issues. The `Dashboard` workflow uploads it to the
+Cloudflare Worker `lively-breeze-4096` after each daily search and after each label change.
+Cloudflare Access locks the page. The workflow needs the secrets `CLOUDFLARE_API_TOKEN`
+(expires after 1 year) and `CLOUDFLARE_ACCOUNT_ID`.
+
 ## Tests
 
 ```bash
