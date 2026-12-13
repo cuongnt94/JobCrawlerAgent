@@ -62,8 +62,7 @@ def search(cfg):
                     "site": r["site"],
                     "title": r["title"],
                     "company": r["company"] or "",
-                    "location": ", ".join(v for v in (r["location"] or {}).values() if isinstance(v, str))
-                                or loc["name"],
+                    "location": r["location"] or loc["name"],
                     "description": r["description"] or "",
                     "date_posted": str(r["date_posted"] or ""),
                 })
