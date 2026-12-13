@@ -16,7 +16,7 @@ term = "senior software engineer"
 sites = ["indeed", "linkedin"]
 hours_old = 48        # 2 days with a daily run: one failed run loses nothing
 results_wanted = 20   # per site, per company, per location
-pause_seconds = 10    # wait between searches, to stay under rate limits
+pause_seconds = 60    # wait between searches; LinkedIn lifts a 429 block after about a minute
 
 [[locations]]
 name = "Bay Area"
