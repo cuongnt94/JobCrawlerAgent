@@ -1,21 +1,22 @@
-"""Daily run: search jobs, filter, store, tailor a CV per new match, email a summary."""
+"""Daily run on GitHub Actions: search jobs, filter, tailor a CV and open an issue per new match."""
 import hashlib
 import os
 import re
-import smtplib
+import subprocess
+import sys
 import time
-import traceback
-from email.message import EmailMessage
 
 import anthropic
 from jobspy import scrape_jobs
 from markdown_pdf import MarkdownPdf, Section
 from pydantic import BaseModel
 
-from jobs import ROOT, add_job, connect, load_config, match_company, title_level
+from jobs import ROOT, load_config, match_company, title_level
 
 CV_FILE = ROOT / "cv.md"
 CV_DIR = ROOT / "output" / "cv"
+# Every job URL already decided (issue opened, or judged not senior), one per line.
+SEEN_FILE = ROOT / "data" / "seen.txt"
 CV_CSS = "body {font-family: sans-serif; font-size: 10pt;} h1 {font-size: 18pt;} h2 {font-size: 12pt;}"
 
 CV_SYSTEM = """You tailor a CV to one job description.
@@ -115,81 +116,62 @@ def save_cv(job, markdown):
     return str(base.with_suffix(".pdf").relative_to(ROOT))
 
 
-def send_email(subject, body):
-    user, password = os.environ.get("GMAIL_USER"), os.environ.get("GMAIL_APP_PASSWORD")
-    if not (user and password):
-        print("Email is not configured (GMAIL_USER, GMAIL_APP_PASSWORD); no email sent.")
-        return
-    msg = EmailMessage()
-    msg["Subject"], msg["From"], msg["To"] = subject, user, os.environ.get("EMAIL_TO") or user
-    msg.set_content(body)
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
-        smtp.login(user, password)
-        smtp.send_message(msg)
+def create_issue(job, cv_path):
+    """Open one issue for the job, assigned to the repository owner so GitHub emails them."""
+    repo = os.environ["GITHUB_REPOSITORY"]
+    cv = f"https://github.com/{repo}/blob/main/{cv_path}" if cv_path else "none (the job has no description)"
+    body = (f"{job['url']}\n\n"
+            f"- Location: {job['location']}\n- Site: {job['site']}\n- Posted: {job['date_posted']}\n"
+            f"- Tailored CV: {cv}\n\n"
+            f"<details><summary>Job description</summary>\n\n{job['description']}\n\n</details>")
+    subprocess.run(
+        ["gh", "issue", "create", "--title", f"{job['company']}: {job['title']}",
+         "--body", body[:65000], "--assignee", os.environ["GITHUB_REPOSITORY_OWNER"]],
+        check=True)
 
 
-def run(db, cfg, client):
-    """Return (found, new_jobs, cv_count, errors)."""
+def run(cfg, client):
+    """Return (found, new, errors)."""
     rows, errors = search(cfg)
-    new_jobs = []
-    for job in {r["url"]: r for r in rows}.values():
-        if not match_company(job["company"], cfg["companies"]):
-            continue
-        level = title_level(job["title"], cfg["level"])
-        if level == "reject" or db.execute("SELECT 1 FROM jobs WHERE url = ?", (job["url"],)).fetchone():
-            continue
-        status = "new"
-        # A job with no description cannot be judged, so you decide on the dashboard.
-        if level == "unknown" and job["description"]:
-            try:
-                status = "new" if is_senior(client, cfg["models"]["level"], job) else "filtered"
-            except Exception as e:
-                errors.append(f"level check {job['url']}: {e!r}")
-                continue  # not stored, so the next run tries again
-        if add_job(db, job, status) and status == "new":
-            new_jobs.append(job)
-
-    cvs = 0
-    if CV_FILE.exists():
-        cv = CV_FILE.read_text()
-        todo = db.execute(
-            "SELECT * FROM jobs WHERE status = 'new' AND cv_path IS NULL AND description != ''"
-            " ORDER BY found_at LIMIT ?", (cfg["cv"]["max_per_run"],)).fetchall()
-        for job in todo:
-            try:
-                path = save_cv(job, tailor(client, cfg["models"]["cv"], cv, job))
-            except Exception as e:
-                errors.append(f"CV {job['url']}: {e!r}")
+    cv = CV_FILE.read_text()
+    seen = set(SEEN_FILE.read_text().split()) if SEEN_FILE.exists() else set()
+    new = 0
+    try:
+        for job in {r["url"]: r for r in rows}.values():
+            if new >= cfg["cv"]["max_per_run"]:
+                break  # cost guard; the rest are still unseen, so the next run takes them
+            if job["url"] in seen or not match_company(job["company"], cfg["companies"]):
                 continue
-            db.execute("UPDATE jobs SET cv_path = ? WHERE url = ?", (path, job["url"]))
-            db.commit()
-            cvs += 1
-    else:
-        errors.append(f"{CV_FILE.name} is missing; no CV was tailored.")
-    return len(rows), new_jobs, cvs, errors
+            level = title_level(job["title"], cfg["level"])
+            if level == "reject":
+                continue
+            try:
+                # A job with no description cannot be judged or tailored. It still gets an issue.
+                if level == "unknown" and job["description"] and not is_senior(client, cfg["models"]["level"], job):
+                    seen.add(job["url"])
+                    continue
+                cv_path = save_cv(job, tailor(client, cfg["models"]["cv"], cv, job)) if job["description"] else None
+                create_issue(job, cv_path)
+            except Exception as e:
+                errors.append(f"{job['url']}: {e!r}")
+                continue  # not marked seen, so the next run tries again
+            seen.add(job["url"])
+            new += 1
+    finally:
+        SEEN_FILE.parent.mkdir(exist_ok=True)
+        SEEN_FILE.write_text("\n".join(sorted(seen)) + "\n")
+    return len(rows), new, errors
 
 
 def main():
-    cfg, db = load_config(), connect()
-    run_id = db.execute("INSERT INTO runs DEFAULT VALUES").lastrowid
-    db.commit()
-    found, new_jobs, cvs, errors = 0, [], 0, []
-    try:
-        found, new_jobs, cvs, errors = run(db, cfg, anthropic.Anthropic())
-    except Exception:
-        errors.append(traceback.format_exc())
-        raise
-    finally:
-        db.execute(
-            "UPDATE runs SET finished_at = CURRENT_TIMESTAMP, found = ?, new = ?, cvs = ?, errors = ? WHERE id = ?",
-            (found, len(new_jobs), cvs, "\n".join(errors), run_id))
-        db.commit()
-        print(f"found={found} new={len(new_jobs)} cvs={cvs} errors={len(errors)}")
-        if new_jobs or errors:
-            lines = [f"{j['title']} | {j['company']} | {j['location']}\n{j['url']}\n" for j in new_jobs]
-            if errors:
-                lines += ["Errors:"] + errors
-            send_email(f"Job crawler: {len(new_jobs)} new, {len(errors)} errors", "\n".join(lines))
+    found, new, errors = run(load_config(), anthropic.Anthropic())
+    summary = f"Jobs found: {found}. New issues: {new}. Errors: {len(errors)}.\n\n" + "\n".join(f"- {e}" for e in errors)
+    print(summary)
+    if "GITHUB_STEP_SUMMARY" in os.environ:
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+            f.write(summary + "\n")
+    # Fail the run (GitHub emails you) only when the sites returned nothing and reported errors.
+    sys.exit(1 if errors and not found else 0)
 
 
 if __name__ == "__main__":

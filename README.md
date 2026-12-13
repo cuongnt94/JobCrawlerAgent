@@ -1,57 +1,43 @@
 # Job crawler
 
-A personal service. Once a day it searches job sites for senior software engineer jobs at the
-companies in `config.toml`, writes a tailored CV for each new match, and emails a summary.
-A Streamlit dashboard shows the jobs, your application progress, and the health of the daily run.
+A personal service that runs on GitHub Actions. Once a day it searches job sites for senior
+software engineer jobs at the companies in `config.toml`. For each new match it writes a
+tailored CV and opens a GitHub issue. The issues are the dashboard.
 
 ```
-cron (daily) -> crawler.py -> JobSpy search (Indeed, LinkedIn)
-                                 -> company and level filter (title rules, then Claude Haiku)
-                                 -> SQLite (data/jobs.db)
-                                 -> tailored CV per new match (Claude Sonnet) -> output/cv/*.pdf
-                                 -> email summary
-dashboard.py (Streamlit) reads and updates data/jobs.db
+GitHub Actions (daily) -> crawler.py -> JobSpy search (Indeed, LinkedIn)
+                                          -> company and level filter (title rules, then Claude Haiku)
+                                          -> tailored CV (Claude Sonnet) -> output/cv/*.pdf
+                                          -> one GitHub issue per new match
+                                          -> data/seen.txt (job URLs already decided)
 ```
 
 | File | Purpose |
 |---|---|
 | `config.toml` | Companies, locations, title rules, models, cost guard |
-| `jobs.py` | Config, database and title filters |
-| `crawler.py` | The daily run |
-| `dashboard.py` | The dashboard |
 | `cv.md` | Your master CV in Markdown, converted from `Cuong_Lai_Resume.pdf` |
+| `jobs.py` | Config and title filters |
+| `crawler.py` | The daily run |
+| `.github/workflows/daily.yml` | The schedule |
 
-## Setup on the server (Ubuntu, Python 3.11 or later)
+## Setup (once)
 
-```bash
-git clone <repo> jobcrawler && cd jobcrawler
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-cp .env.example .env    # then fill in the values
-```
+1. Create an API key in the Claude Console (`platform.claude.com`).
+2. In the repository, open Settings, Secrets and variables, Actions.
+3. Add a repository secret named `ANTHROPIC_API_KEY` with the key as the value.
+4. Open the Actions tab, select "Daily job search", and click "Run workflow" for a first run.
 
-Run once by hand:
+## Daily use
 
-```bash
-set -a && . ./.env && set +a && .venv/bin/python crawler.py
-```
+| Need | Where |
+|---|---|
+| New jobs | Issues tab. GitHub emails you for each issue, because it is assigned to you. |
+| Tailored CV | The "Tailored CV" link in the issue |
+| Application progress | Add a label: `applied`, `interview`, `offer`, `rejected`. Close the issue when it is done. |
+| Run health | Actions tab. Each run has a summary with counts and errors. |
+| Add a company | Add one line to `companies` in `config.toml` |
 
-## Daily run (cron)
-
-`crontab -e`, then add this line. It runs at 14:00 UTC (06:00 Pacific).
-
-```
-0 14 * * * cd $HOME/jobcrawler && set -a && . ./.env && set +a && .venv/bin/python crawler.py >> data/cron.log 2>&1
-```
-
-## Dashboard
-
-```bash
-.venv/bin/streamlit run dashboard.py --server.address 127.0.0.1 --server.port 8501
-```
-
-The dashboard listens on localhost only. Do not open port 8501 to the internet.
-To reach it from outside, put Cloudflare Tunnel with Cloudflare Access in front of
-`http://127.0.0.1:8501`, or use an SSH tunnel: `ssh -L 8501:127.0.0.1:8501 <server>`.
+GitHub emails you when a run fails. A run fails when the job sites return nothing and report errors.
 
 ## Tests
 
@@ -61,7 +47,8 @@ python test_jobs.py
 
 ## Known limits
 
-- Job sites block datacenter addresses. LinkedIn returns 429 on bursts. Errors show on the dashboard and in the email.
+- Job sites block datacenter addresses, and GitHub runners use them. LinkedIn returns 429 on bursts.
 - LinkedIn ignores the remote filter, so the crawler keeps only rows that LinkedIn marks as remote.
-- The same job on Indeed and on LinkedIn has two URLs, so it appears twice.
+- The same job on Indeed and on LinkedIn has two URLs, so it gets two issues.
 - Tailored CVs use only facts from `cv.md`. Read each CV before you send it.
+- GitHub can start a scheduled run late.

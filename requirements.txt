@@ -1,4 +1,3 @@
 python-jobspy
 anthropic
 markdown-pdf
-streamlit

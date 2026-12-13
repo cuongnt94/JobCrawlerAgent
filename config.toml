@@ -41,4 +41,4 @@ level = "claude-haiku-5-5"
 cv = "claude-sonnet-5-5"
 
 [cv]
-max_per_run = 25      # cost guard; the rest are tailored on the next run
+max_per_run = 25      # cost guard: new issues per run; the rest wait for the next run

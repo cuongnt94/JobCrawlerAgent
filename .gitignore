@@ -2,6 +2,3 @@
 __pycache__/
 .env
 .idea/
-# Personal data
-data/
-output/

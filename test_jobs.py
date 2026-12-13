@@ -1,5 +1,5 @@
 """Run: python test_jobs.py (or pytest)."""
-from jobs import add_job, connect, load_config, match_company, title_level
+from jobs import load_config, match_company, title_level
 
 CFG = load_config()
 
@@ -28,15 +28,6 @@ def test_match_company():
     assert match_company("linkedin", companies) == "LinkedIn"
     assert match_company("Tuberville Software", companies) is None
     assert match_company(None, companies) is None
-
-
-def test_add_job_once_per_url():
-    db = connect(":memory:")
-    job = dict(url="https://x/1", site="indeed", title="t", company="c",
-               location="l", description="d", date_posted="2026-12-12")
-    assert add_job(db, job) is True
-    assert add_job(db, job) is False
-    assert db.execute("SELECT status FROM jobs").fetchone()["status"] == "new"
 
 
 if __name__ == "__main__":
