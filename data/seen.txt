@@ -1,6 +1,7 @@
 https://www.indeed.com/viewjob?jk=02e82525aaf9d019
 https://www.indeed.com/viewjob?jk=07abe7a2c25ca1f5
 https://www.indeed.com/viewjob?jk=16f27bc3815d077b
+https://www.indeed.com/viewjob?jk=1827d2dd8d08a99a
 https://www.indeed.com/viewjob?jk=19cdd10613c30667
 https://www.indeed.com/viewjob?jk=1f10732ee0c09e2e
 https://www.indeed.com/viewjob?jk=266a66fa97535697
@@ -9,10 +10,12 @@ https://www.indeed.com/viewjob?jk=2edf72db2f371dd7
 https://www.indeed.com/viewjob?jk=30c09b003391c672
 https://www.indeed.com/viewjob?jk=42a2284f437ad2d9
 https://www.indeed.com/viewjob?jk=44298935c56e5efd
+https://www.indeed.com/viewjob?jk=457b0ba732291838
 https://www.indeed.com/viewjob?jk=60ffca4a9140d301
 https://www.indeed.com/viewjob?jk=646d1fa76b63c202
 https://www.indeed.com/viewjob?jk=653931d0e2155519
 https://www.indeed.com/viewjob?jk=6629a3a8b6c1cc28
+https://www.indeed.com/viewjob?jk=6cca482db156e9b4
 https://www.indeed.com/viewjob?jk=71fc369361f24403
 https://www.indeed.com/viewjob?jk=757c064a8f043ba6
 https://www.indeed.com/viewjob?jk=77e73ba3f4ae76cb
@@ -31,6 +34,7 @@ https://www.indeed.com/viewjob?jk=f175194ae7a813cb
 https://www.indeed.com/viewjob?jk=f4d774b11c8cdbef
 https://www.indeed.com/viewjob?jk=f8c7584e847a950d
 https://www.indeed.com/viewjob?jk=fe76898607e9eb13
+https://www.linkedin.com/jobs/view/4175380774
 https://www.linkedin.com/jobs/view/4212079983
 https://www.linkedin.com/jobs/view/4297750046
 https://www.linkedin.com/jobs/view/4302910340
@@ -86,6 +90,7 @@ https://www.linkedin.com/jobs/view/4493789594
 https://www.linkedin.com/jobs/view/4493970725
 https://www.linkedin.com/jobs/view/4494122078
 https://www.linkedin.com/jobs/view/4494330589
+https://www.linkedin.com/jobs/view/4494479346
 https://www.linkedin.com/jobs/view/4494486018
 https://www.linkedin.com/jobs/view/4494727328
 https://www.linkedin.com/jobs/view/4494953455
@@ -116,6 +121,9 @@ https://www.linkedin.com/jobs/view/4502668084
 https://www.linkedin.com/jobs/view/4502727756
 https://www.linkedin.com/jobs/view/4502913790
 https://www.linkedin.com/jobs/view/4502919593
+https://www.linkedin.com/jobs/view/4503664815
+https://www.linkedin.com/jobs/view/4503672466
+https://www.linkedin.com/jobs/view/4503675253
 https://www.linkedin.com/jobs/view/4503744791
 https://www.linkedin.com/jobs/view/4503748565
 https://www.linkedin.com/jobs/view/4503762983
@@ -123,3 +131,5 @@ https://www.linkedin.com/jobs/view/4503989471
 https://www.linkedin.com/jobs/view/4503993274
 https://www.linkedin.com/jobs/view/4503996150
 https://www.linkedin.com/jobs/view/4504145425
+https://www.linkedin.com/jobs/view/4504586185
+https://www.linkedin.com/jobs/view/4504863129
